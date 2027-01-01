@@ -5,7 +5,7 @@
 <title>Mein Küchenbuch</title>
 <style>
 :root{--bg:#000;--card:#1a1118;--ink:#fff;--mut:#d3a9bf;--acc:#ff4fa3;--line:#5a2442;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px 90px}
+*{box-sizing:border-box;min-width:0}html,body{overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px 90px}
 main{max-width:520px;margin:auto}section{display:none}section.on{display:block}
 h2{font-size:1.15rem;margin:22px 0 8px}.box{background:var(--card);border-radius:12px;padding:14px;margin:10px 0}
 .big{font-size:2.6rem;font-weight:700}progress{width:100%;accent-color:var(--acc)}
@@ -23,6 +23,7 @@ small{color:var(--mut)}svg{width:100%;height:auto}pre{white-space:pre-wrap;font:
 <input type="file" id="foto" accept="image/*">
 <textarea id="text" rows="3" placeholder="Ganzes Gericht, z. B. 150 g Reis roh, 200 g Hähnchen, 10 g Öl"></textarea>
 <button id="ki">Kalorien schätzen</button>
+<div id="status" role="status" style="color:var(--acc);font-weight:600;overflow-wrap:anywhere"></div>
 <input id="name" placeholder="Name der Mahlzeit">
 <input id="kcal" type="number" inputmode="numeric" placeholder="kcal">
 <input id="max" type="number" inputmode="numeric" placeholder="Wunsch-kcal, z. B. 400 (freiwillig)">
@@ -30,7 +31,6 @@ small{color:var(--mut)}svg{width:100%;height:auto}pre{white-space:pre-wrap;font:
 <textarea id="teller" rows="3" placeholder="Mein Teller, z. B. 120 g Reis gekocht, 100 g Hähnchen, 60 g Soße"></textarea>
 <button id="add">Eintragen</button>
 <label><small><input type="checkbox" id="fav" style="width:auto"> auch als Favorit speichern</small></label>
-<div id="status"></div>
 <h2>Heute gegessen</h2><div id="liste"></div>
 <h2>Favoriten</h2><div id="favs"></div>
 </section>
