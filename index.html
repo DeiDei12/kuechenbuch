@@ -54,6 +54,8 @@ small{color:var(--mut)}svg{width:100%;height:auto}pre{white-space:pre-wrap;font:
 <button id="calc">Ziel berechnen</button>
 <input id="ziel" type="number" placeholder="Tagesziel in kcal (selbst anpassbar)"><button id="savez">Ziel speichern</button>
 <small>Richtwert, keine medizinische Beratung.</small>
+<h2>Meine Vorlieben</h2>
+<textarea id="pref" rows="4" placeholder="z. B. keine warmen Paprika, mittags höchstens 400 kcal"></textarea><button id="savep">Vorlieben speichern</button>
 <h2>Gemini verbinden</h2>
 <input id="key" type="password" placeholder="API-Schlüssel aus Google AI Studio">
 <input id="model" placeholder="Modellname"><button id="savek">Verbindung speichern</button>
@@ -98,6 +100,8 @@ $('calc').onclick=()=>{const a=+$('alter').value,h=+$('gr').value,w=+$('gew').va
  if(w/(h/100)**2<18.5)return alert('Dein Gewicht ist bereits niedrig. Bitte sprich vor dem Abnehmen ärztlich darüber.');
  const bedarf=(10*w+6.25*h-5*a+(m?5:-161))*+$('akt').value;$('ziel').value=Math.round(Math.max(bedarf-400,m?1500:1200)/10)*10};
 $('savez').onclick=()=>{D.ziel=Math.max(0,Math.round(+$('ziel').value));save();alert('Ziel gespeichert.')};
+$('pref').value=D.pref||'';
+$('savep').onclick=()=>{D.pref=$('pref').value.trim();save();alert('Gespeichert.')};
 $('savek').onclick=()=>{put('kbkey',$('key').value.trim());put('kbmodel',$('model').value.trim());alert('Gespeichert.')};
 $('key').value=get('kbkey');$('model').value=get('kbmodel')||'gemini-flash-latest';$('ziel').value=D.ziel||'';
 async function gemini(parts,json){
@@ -114,10 +118,10 @@ $('ki').onclick=async()=>{const f=$('foto').files[0],t=$('text').value.trim();if
  catch(e){$('status').textContent=e.message}$('ki').disabled=false};
 $('rez').onclick=async()=>{$('rez').disabled=true;$('rezout').textContent='Einen Moment …';
  const s=D.essen.filter(e=>e.d===heute()).reduce((a,e)=>a+e.k,0),r=D.ziel-s;
- try{$('rezout').textContent=await gemini([{text:'Schlage auf Deutsch 3 ausgewogene, sättigende Rezepte mit Grammangaben und kcal pro Portion vor. Ohne Markdown.'+(D.ziel&&r>200?' Heute sind noch etwa '+r+' kcal offen.':'')+' Wunsch: '+$('wunsch').value}])}
+ try{$('rezout').textContent=await gemini([{text:'Schlage auf Deutsch 3 ausgewogene, sättigende Rezepte mit Grammangaben und kcal pro Portion vor. Ohne Markdown.'+(D.ziel&&r>200?' Heute sind noch etwa '+r+' kcal offen.':'')+(D.pref?' Diese Vorlieben immer beachten: '+D.pref+'.':'')+' Wunsch: '+$('wunsch').value}])}
  catch(e){$('rezout').textContent=e.message}$('rez').disabled=false};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='kuechenbuch-'+heute()+'.json';a.click()};
-$('imp').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!Array.isArray(n.essen)||!Array.isArray(n.gew))throw 0;if(confirm('Aktuelle Daten durch die Sicherung ersetzen?')){D={...leer,...n};save()}}catch(x){alert('Diese Datei ist keine gültige Sicherung.')}};
+$('imp').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!Array.isArray(n.essen)||!Array.isArray(n.gew))throw 0;if(confirm('Aktuelle Daten durch die Sicherung ersetzen?')){D={...leer,...n};$('pref').value=D.pref||'';save()}}catch(x){alert('Diese Datei ist keine gültige Sicherung.')}};
 document.addEventListener('visibilitychange',render);
 render();
 </script></body></html>
