@@ -21,15 +21,13 @@ small{color:var(--mut)}svg{width:100%;height:auto}pre{white-space:pre-wrap;font:
 <div class="box"><small>Heute noch übrig</small><div class="big" id="rest"></div><progress id="bar"></progress><small id="sum"></small></div>
 <h2>Mahlzeit erfassen</h2>
 <input type="file" id="foto" accept="image/*">
-<textarea id="text" rows="3" placeholder="Zutaten, z. B. 150 g Reis roh, 200 g Hähnchen, 10 g Öl. Bei Teilportion dazuschreiben."></textarea>
+<textarea id="text" rows="3" placeholder="Ganzes Gericht, z. B. 150 g Reis roh, 200 g Hähnchen, 10 g Öl"></textarea>
 <button id="ki">Kalorien schätzen</button>
 <input id="name" placeholder="Name der Mahlzeit">
 <input id="kcal" type="number" inputmode="numeric" placeholder="kcal">
-<div class="box"><b>Nur einen Teil essen?</b><br><small>Oben muss bei kcal der Wert für das ganze Gericht stehen.</small>
-<input id="ganz" type="number" inputmode="numeric" placeholder="Ganzes Gericht in g (ohne Topf)">
-<input id="max" type="number" inputmode="numeric" placeholder="Wie viele kcal möchtest du essen?">
-<input id="teil" type="number" inputmode="numeric" placeholder="Mein abgewogener Teil in g">
-<div id="anteil"></div></div>
+<input id="max" type="number" inputmode="numeric" placeholder="Wunsch-kcal, z. B. 400 (freiwillig)">
+<small>Foto von meinem Teller:</small><input type="file" id="foto2" accept="image/*">
+<textarea id="teller" rows="3" placeholder="Mein Teller, z. B. 120 g Reis gekocht, 100 g Hähnchen, 60 g Soße"></textarea>
 <button id="add">Eintragen</button>
 <label><small><input type="checkbox" id="fav" style="width:auto"> auch als Favorit speichern</small></label>
 <div id="status"></div>
@@ -99,12 +97,7 @@ function render(){
  }else{$('chart').textContent='Ab zwei Einträgen siehst du hier deinen Verlauf.';$('trend').textContent=''}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
-function portion(){const t=+$('kcal').value,g=+$('ganz').value,m=+$('max').value,p=+$('teil').value;let x='';
- if(t>0&&g>0&&m>0)x+='Für '+m+' kcal: etwa '+Math.min(g,Math.round(g*m/t))+' g. ';
- if(t>0&&g>0&&p>0)x+='Dein Teil: '+Math.round(t*p/g)+' kcal (wird eingetragen).';
- $('anteil').textContent=x}
-for(const i of['kcal','ganz','max','teil'])$(i).addEventListener('input',portion);
-$('add').onclick=()=>{const n=$('name').value.trim()||'Mahlzeit',g=+$('ganz').value,p=+$('teil').value,k=Math.round(+$('kcal').value*(g>0&&p>0?p/g:1));if(!(k>0))return alert('Bitte kcal eingeben.');D.essen.push({d:heute(),n,k});if($('fav').checked)D.favs.push({n,k});$('name').value=$('kcal').value=$('text').value=$('foto').value='';$('status').textContent='';$('ganz').value=$('max').value=$('teil').value='';portion();save()};
+$('add').onclick=()=>{const n=$('name').value.trim()||'Mahlzeit',k=Math.round(+$('kcal').value);if(!(k>0))return alert('Bitte kcal eingeben.');D.essen.push({d:heute(),n,k});if($('fav').checked)D.favs.push({n,k});$('name').value=$('kcal').value=$('text').value=$('foto').value='';$('status').textContent='';$('max').value=$('teller').value=$('foto2').value='';save()};
 $('addkg').onclick=()=>{const kg=+$('kg').value;if(!(kg>0))return;D.gew=D.gew.filter(w=>w.d!==heute());D.gew.push({d:heute(),kg});$('kg').value='';save()};
 $('calc').onclick=()=>{const a=+$('alter').value,h=+$('gr').value,w=+$('gew').value,m=$('sex').value==='m';if(!a||!h||!w)return alert('Bitte Alter, Größe und Gewicht eingeben.');if(a<18)return alert('Der Rechner ist nur für Erwachsene. Bitte sprich mit einer Ärztin oder einem Arzt.');
  if(w/(h/100)**2<18.5)return alert('Dein Gewicht ist bereits niedrig. Bitte sprich vor dem Abnehmen ärztlich darüber.');
@@ -121,10 +114,10 @@ async function gemini(parts,json){
  return j.candidates[0].content.parts.map(p=>p.text||'').join('');
 }
 async function bild(f){const i=await createImageBitmap(f),s=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.8).split(',')[1]}}}
-$('ki').onclick=async()=>{const f=$('foto').files[0],t=$('text').value.trim();if(!f&&!t)return alert('Foto wählen oder Zutaten eingeben.');
+$('ki').onclick=async()=>{const f=$('foto').files[0],t=$('text').value.trim();if(!f&&!t&&!$('foto2').files[0])return alert('Foto wählen oder Zutaten eingeben.');
  $('ki').disabled=true;$('status').textContent='Wird geschätzt …';
- try{const parts=[{text:'Schätze die Kalorien dieser Mahlzeit. Angegebene Gewichte haben Vorrang vor dem Foto. Antworte nur als JSON {"name":string,"kcal":number,"hinweis":string}. Angaben: '+t}];if(f)parts.push(await bild(f));
-  const a=JSON.parse(await gemini(parts,true));$('name').value=a.name;$('kcal').value=Math.round(a.kcal);portion();$('status').textContent='Bitte prüfen, dann „Eintragen“. '+(a.hinweis||'')}
+ try{const m=$('max').value,p=$('teller').value.trim(),f2=$('foto2').files[0],mt=p||f2;const parts=[{text:'Foto und Zutaten zeigen das ganze Gericht. Angegebene Gewichte haben Vorrang vor dem Foto. Schätze die Kalorien des ganzen Gerichts. '+(mt?'Berechne außerdem die Kalorien meines Tellers aus den einzeln abgewogenen (meist gekochten) Komponenten. ':'')+(m?'Nenne im Hinweis, wie viel Gramm von jeder Komponente etwa '+m+' kcal ergeben. ':'')+(D.pref?'Meine Vorlieben: '+D.pref+'. ':'')+'Antworte nur als JSON {"name":string,"gesamt":number,"teller":number|null,"hinweis":string}. Ganzes Gericht: '+t+(p?' Mein Teller: '+p:'')+(f2?' Das letzte Bild zeigt meinen Teller.':'')}];if(f)parts.push(await bild(f));if(f2)parts.push(await bild(f2));
+  const a=JSON.parse(await gemini(parts,true));$('name').value=a.name;$('kcal').value=mt&&a.teller?Math.round(a.teller):'';$('status').textContent='Ganzes Gericht: '+Math.round(a.gesamt)+' kcal. '+(mt&&a.teller?'Dein Teller: '+Math.round(a.teller)+' kcal. Bitte prüfen, dann „Eintragen“. ':'Trag jetzt deinen Teller ein und tippe noch einmal auf „Kalorien schätzen“. Isst du alles, gib die Gesamtzahl bei kcal ein. ')+(a.hinweis||'')}
  catch(e){$('status').textContent=e.message}$('ki').disabled=false};
 $('rez').onclick=async()=>{$('rez').disabled=true;$('rezout').textContent='Einen Moment …';
  const s=D.essen.filter(e=>e.d===heute()).reduce((a,e)=>a+e.k,0),r=D.ziel-s;
