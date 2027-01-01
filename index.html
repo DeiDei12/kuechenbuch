@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mein Küchenbuch</title>
+<style>
+:root{--bg:#eef3ef;--card:#fff;--ink:#17302a;--mut:#5d736c;--acc:#1f7a5c;--line:#cfdcd5;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101b18;--card:#1a2824;--ink:#e6efeb;--mut:#9db3ab;--acc:#5cc7a0;--line:#30433d;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px 90px}
+main{max-width:520px;margin:auto}section{display:none}section.on{display:block}
+h2{font-size:1.15rem;margin:22px 0 8px}.box{background:var(--card);border-radius:12px;padding:14px;margin:10px 0}
+.big{font-size:2.6rem;font-weight:700}progress{width:100%;accent-color:var(--acc)}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;margin:4px 0}
+button{background:var(--acc);color:var(--bg);border:0;font-weight:600}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.row button{width:auto;padding:6px 10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mut)}nav button.on{color:var(--acc)}
+small{color:var(--mut)}svg{width:100%;height:auto}pre{white-space:pre-wrap;font:inherit}
+</style></head><body><main>
+
+<section id="heute" class="on">
+<div class="box"><small>Heute noch übrig</small><div class="big" id="rest"></div><progress id="bar"></progress><small id="sum"></small></div>
+<h2>Mahlzeit erfassen</h2>
+<input type="file" id="foto" accept="image/*">
+<textarea id="text" rows="3" placeholder="Zutaten, z. B. 150 g Reis roh, 200 g Hähnchen, 10 g Öl. Bei Teilportion dazuschreiben."></textarea>
+<button id="ki">Kalorien schätzen</button>
+<input id="name" placeholder="Name der Mahlzeit">
+<input id="kcal" type="number" inputmode="numeric" placeholder="kcal">
+<button id="add">Eintragen</button>
+<label><small><input type="checkbox" id="fav" style="width:auto"> auch als Favorit speichern</small></label>
+<div id="status"></div>
+<h2>Heute gegessen</h2><div id="liste"></div>
+<h2>Favoriten</h2><div id="favs"></div>
+</section>
+
+<section id="gewicht">
+<h2>Gewicht</h2>
+<input id="kg" type="number" step="0.1" inputmode="decimal" placeholder="Gewicht in kg"><button id="addkg">Gewicht speichern</button>
+<div class="box"><div id="chart"></div><small id="trend"></small></div><div id="kgliste"></div>
+</section>
+
+<section id="rezepte">
+<h2>Rezeptideen</h2>
+<input id="wunsch" placeholder="Worauf hast du Lust? Was ist da?">
+<button id="rez">Rezepte vorschlagen</button><div class="box"><pre id="rezout">Vorschläge erscheinen hier.</pre></div>
+</section>
+
+<section id="mehr">
+<h2>Dein Tagesziel</h2>
+<select id="sex"><option value="f">Frau</option><option value="m">Mann</option></select>
+<input id="alter" type="number" placeholder="Alter">
+<input id="gr" type="number" placeholder="Größe in cm">
+<input id="gew" type="number" step="0.1" placeholder="Gewicht in kg">
+<select id="akt"><option value="1.3">Wenig Bewegung</option><option value="1.5">Mäßig aktiv</option><option value="1.7">Sehr aktiv</option></select>
+<button id="calc">Ziel berechnen</button>
+<input id="ziel" type="number" placeholder="Tagesziel in kcal (selbst anpassbar)"><button id="savez">Ziel speichern</button>
+<small>Richtwert, keine medizinische Beratung.</small>
+<h2>Gemini verbinden</h2>
+<input id="key" type="password" placeholder="API-Schlüssel aus Google AI Studio">
+<input id="model" placeholder="Modellname"><button id="savek">Verbindung speichern</button>
+<h2>Sicherung</h2><button id="exp">Daten exportieren</button>
+<small>Sicherung wieder einlesen:</small><input type="file" id="imp" accept=".json">
+</section></main>
+
+<nav><button data-s="heute" class="on">Heute</button><button data-s="gewicht">Gewicht</button><button data-s="rezepte">Rezepte</button><button data-s="mehr">Mehr</button></nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const leer={ziel:0,essen:[],favs:[],gew:[]};
+let D={...leer};
+try{D={...leer,...JSON.parse(localStorage.getItem('kb')||'{}')}}catch(e){}
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){alert('Speichern nicht möglich. Öffne die App über ihre Webadresse.')}};
+const save=()=>{put('kb',JSON.stringify(D));render()};
+const heute=()=>new Date().toLocaleDateString('sv');
+function row(box,txt,acts){const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.textContent=txt;r.append(s);for(const[l,f]of acts){const b=document.createElement('button');b.textContent=l;b.onclick=f;r.append(b)}box.append(r)}
+function render(){
+ const t=D.essen.filter(e=>e.d===heute()),s=t.reduce((a,e)=>a+e.k,0);
+ $('rest').textContent=D.ziel?(D.ziel-s)+' kcal':'Ziel fehlt';
+ $('bar').max=D.ziel||1;$('bar').value=D.ziel?s:0;
+ $('sum').textContent=s+' kcal gegessen'+(D.ziel?' von '+D.ziel:' (Ziel unter „Mehr“ festlegen)');
+ for(const i of['liste','favs','kgliste'])$(i).textContent='';
+ t.forEach(e=>row($('liste'),e.n+': '+e.k+' kcal',[['Löschen',()=>{D.essen.splice(D.essen.indexOf(e),1);save()}]]));
+ D.favs.forEach((f,i)=>row($('favs'),f.n+': '+f.k+' kcal',[['Essen',()=>{D.essen.push({...f,d:heute()});save()}],['Löschen',()=>{D.favs.splice(i,1);save()}]]));
+ const g=[...D.gew].sort((a,b)=>a.d.localeCompare(b.d));
+ [...g].reverse().slice(0,14).forEach(w=>row($('kgliste'),new Date(w.d).toLocaleDateString('de')+': '+w.kg+' kg',[['Löschen',()=>{D.gew.splice(D.gew.indexOf(w),1);save()}]]));
+ if(g.length>1){const v=g.map(w=>w.kg),lo=Math.min(...v)-.5,hi=Math.max(...v)+.5,x0=Date.parse(g[0].d),dx=Date.parse(g.at(-1).d)-x0||1;
+  const p=g.map(w=>(10+300*(Date.parse(w.d)-x0)/dx)+','+(130-120*(w.kg-lo)/(hi-lo))).join(' ');
+  $('chart').innerHTML='<svg viewBox="0 0 320 140"><polyline fill="none" stroke="var(--acc)" stroke-width="3" points="'+p+'"/></svg>';
+  const avg=(a,b)=>{const now=Date.parse(heute()),l=g.filter(w=>{const d=(now-Date.parse(w.d))/864e5;return d>=a&&d<b});return l.length?l.reduce((s,w)=>s+w.kg,0)/l.length:null};
+  const n=avg(0,7),o=avg(7,14);
+  $('trend').textContent='Seit Beginn: '+(g.at(-1).kg-g[0].kg).toFixed(1)+' kg'+(n&&o?' · Wochenschnitt: '+n.toFixed(1)+' kg (Vorwoche '+o.toFixed(1)+')':'');
+ }else{$('chart').textContent='Ab zwei Einträgen siehst du hier deinen Verlauf.';$('trend').textContent=''}
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on')});
+$('add').onclick=()=>{const n=$('name').value.trim()||'Mahlzeit',k=Math.round(+$('kcal').value);if(!(k>0))return alert('Bitte kcal eingeben.');D.essen.push({d:heute(),n,k});if($('fav').checked)D.favs.push({n,k});$('name').value=$('kcal').value=$('text').value=$('foto').value='';$('status').textContent='';save()};
+$('addkg').onclick=()=>{const kg=+$('kg').value;if(!(kg>0))return;D.gew=D.gew.filter(w=>w.d!==heute());D.gew.push({d:heute(),kg});$('kg').value='';save()};
+$('calc').onclick=()=>{const a=+$('alter').value,h=+$('gr').value,w=+$('gew').value,m=$('sex').value==='m';if(!a||!h||!w)return alert('Bitte Alter, Größe und Gewicht eingeben.');if(a<18)return alert('Der Rechner ist nur für Erwachsene. Bitte sprich mit einer Ärztin oder einem Arzt.');
+ if(w/(h/100)**2<18.5)return alert('Dein Gewicht ist bereits niedrig. Bitte sprich vor dem Abnehmen ärztlich darüber.');
+ const bedarf=(10*w+6.25*h-5*a+(m?5:-161))*+$('akt').value;$('ziel').value=Math.round(Math.max(bedarf-400,m?1500:1200)/10)*10};
+$('savez').onclick=()=>{D.ziel=Math.max(0,Math.round(+$('ziel').value));save();alert('Ziel gespeichert.')};
+$('savek').onclick=()=>{put('kbkey',$('key').value.trim());put('kbmodel',$('model').value.trim());alert('Gespeichert.')};
+$('key').value=get('kbkey');$('model').value=get('kbmodel')||'gemini-flash-latest';$('ziel').value=D.ziel||'';
+async function gemini(parts,json){
+ const key=get('kbkey');if(!key)throw new Error('Bitte zuerst unter „Mehr“ den API-Schlüssel speichern.');
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+(get('kbmodel')||'gemini-flash-latest')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],...(json&&{generationConfig:{responseMimeType:'application/json'}})})});
+ const j=await r.json();if(!r.ok)throw new Error(r.status===429?'Gemini-Limit erreicht. Bitte später erneut versuchen.':j.error?.message||'Fehler '+r.status);
+ return j.candidates[0].content.parts.map(p=>p.text||'').join('');
+}
+async function bild(f){const i=await createImageBitmap(f),s=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.8).split(',')[1]}}}
+$('ki').onclick=async()=>{const f=$('foto').files[0],t=$('text').value.trim();if(!f&&!t)return alert('Foto wählen oder Zutaten eingeben.');
+ $('ki').disabled=true;$('status').textContent='Wird geschätzt …';
+ try{const parts=[{text:'Schätze die Kalorien dieser Mahlzeit. Angegebene Gewichte haben Vorrang vor dem Foto. Antworte nur als JSON {"name":string,"kcal":number,"hinweis":string}. Angaben: '+t}];if(f)parts.push(await bild(f));
+  const a=JSON.parse(await gemini(parts,true));$('name').value=a.name;$('kcal').value=Math.round(a.kcal);$('status').textContent='Bitte prüfen, dann „Eintragen“. '+(a.hinweis||'')}
+ catch(e){$('status').textContent=e.message}$('ki').disabled=false};
+$('rez').onclick=async()=>{$('rez').disabled=true;$('rezout').textContent='Einen Moment …';
+ const s=D.essen.filter(e=>e.d===heute()).reduce((a,e)=>a+e.k,0),r=D.ziel-s;
+ try{$('rezout').textContent=await gemini([{text:'Schlage auf Deutsch 3 ausgewogene, sättigende Rezepte mit Grammangaben und kcal pro Portion vor. Ohne Markdown.'+(D.ziel&&r>200?' Heute sind noch etwa '+r+' kcal offen.':'')+' Wunsch: '+$('wunsch').value}])}
+ catch(e){$('rezout').textContent=e.message}$('rez').disabled=false};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='kuechenbuch-'+heute()+'.json';a.click()};
+$('imp').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text());if(!Array.isArray(n.essen)||!Array.isArray(n.gew))throw 0;if(confirm('Aktuelle Daten durch die Sicherung ersetzen?')){D={...leer,...n};save()}}catch(x){alert('Diese Datei ist keine gültige Sicherung.')}};
+document.addEventListener('visibilitychange',render);
+render();
+</script></body></html>
